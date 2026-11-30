@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -13,6 +13,14 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Pricing.Domain.Exceptions" />
+    <Using Include="Pricing.Domain.Rules" />
+    <Using Include="Pricing.Domain.Services" />
+    <Using Include="Pricing.Domain.ValueObjects" />
+    <Using Include="Pricing.Application.Interfaces" />
+    <Using Include="Pricing.Application.Queries.CalculateDiscounts" />
+    <Using Include="Pricing.Tests.Fakes" />
+    <Using Include="Pricing.Tests.Fakes.TestData" Static="true" />
   </ItemGroup>
 
   <ItemGroup>
