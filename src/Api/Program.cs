@@ -56,5 +56,8 @@ static async Task PrepareDevelopmentDatabaseAsync(WebApplication app)
     await PricingDemoData.SeedAsync(pricing, CancellationToken.None);
 }
 
-/// <summary>Exposed for WebApplicationFactory in the integration tests.</summary>
+/// <summary>
+/// Public, so a test project can start the Api in memory with WebApplicationFactory. API tests are a
+/// next step (see the README); the logic under the endpoint is covered by unit and integration tests.
+/// </summary>
 public partial class Program;
