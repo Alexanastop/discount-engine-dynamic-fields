@@ -8,7 +8,20 @@ A .NET 10 solution with two parts:
 ## Requirements
 
 - .NET 10 SDK
-- SQL Server LocalDB (installed with Visual Studio), or any SQL Server instance via the connection string
+- SQL Server 2022 or later (the Developer edition is free); by default the local default instance with Windows authentication
+
+## Database
+
+Each bounded context has its own DbContext and schema; pricing uses the `pricing` schema. The EF Core migrations create the tables, with check constraints and tenant-aware foreign keys.
+
+Demo data that reproduces the brief's example (340 EUR with 5%, 10% and 10 EUR off gives 280.70 EUR) is added by a separate step, `PricingDemoData.SeedAsync`, not by the migrations, so it never reaches other environments. The integration tests run it after creating their database; the Api will run it on startup in Development.
+
+```
+dotnet tool restore
+dotnet ef database update --project src/Infrastructure --startup-project src/Infrastructure --context PricingDbContext
+```
+
+This uses `Server=localhost` and the database `DiscountEngineDynamicFields` by default. For another server, set the environment variable `ConnectionStrings__Default`. EF Core generates SQL for compatibility level 160 (SQL Server 2022).
 
 ## Run
 
@@ -17,5 +30,11 @@ dotnet build
 dotnet test
 dotnet run --project src/Api
 ```
+
+The integration tests in `tests/Infrastructure.IntegrationTests` need the same SQL Server. They create their own database on it from the migrations and drop it at the end.
+
+## Next steps
+
+- **Strongly typed ids** (`TenantId`, `CustomerId`) as value objects, so the two Guids can't be swapped by mistake. In a multi-tenant system that is one of the most dangerous mistakes. Left out because the pricing domain doesn't use ids at all (it doesn't know about tenants or customers), so the benefit would be two Guids in one query; they would need a shared kernel for both bounded contexts, plus EF Core value converters and API binding; and the end-to-end tests already catch a swap. In a larger codebase, where ids pass through many layers, they'd be worth it.
 
 _Work in progress: design notes, assumptions and diagrams will be added per topic._

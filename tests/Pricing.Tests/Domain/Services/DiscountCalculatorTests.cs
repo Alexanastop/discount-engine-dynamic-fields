@@ -137,6 +137,6 @@ public class DiscountCalculatorTests
     [Fact]
     public void Apply_FixedDiscountInAnotherCurrency_ThrowsCurrencyMismatch() =>
         Assert.Throws<CurrencyMismatchException>(() => DiscountCalculator.Apply(Eur(100m), [
-            new EligibleDiscount("USD coupon", DiscountSource.Coupon, new FixedAmountDiscount(new Money(10m, "USD"))),
+            new EligibleDiscount("USD price list discount", DiscountSource.PriceList, new FixedAmountDiscount(new Money(10m, "USD"))),
         ]));
 }

@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.0.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Microsoft.EntityFrameworkCore" />
+    <Using Include="Microsoft.Extensions.Time.Testing" />
+    <Using Include="Infrastructure.Pricing.Persistence" />
+    <Using Include="Infrastructure.Pricing.Persistence.Models" />
+    <Using Include="Pricing.Application.Queries.CalculateDiscounts" />
+    <Using Include="Pricing.Domain.Rules" />
+    <Using Include="Pricing.Domain.ValueObjects" />
+    <Using Include="Infrastructure.IntegrationTests.Fixtures" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Infrastructure\Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
