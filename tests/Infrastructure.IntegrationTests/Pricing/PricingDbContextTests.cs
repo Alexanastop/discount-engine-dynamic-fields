@@ -2,8 +2,8 @@ using Infrastructure.Tenancy;
 
 namespace Infrastructure.IntegrationTests.Pricing;
 
-[Collection(PricingDatabaseDefinition.Name)]
-public class PricingDbContextTests(PricingDatabaseFixture database)
+[Collection(DatabaseDefinition.Name)]
+public class PricingDbContextTests(DatabaseFixture database)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

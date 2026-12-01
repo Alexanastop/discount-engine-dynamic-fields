@@ -5,8 +5,8 @@ using Pricing.Application.Interfaces;
 namespace Infrastructure.IntegrationTests.Pricing;
 
 /// <summary>The real handler, the three real providers and the seed data, against SQL Server.</summary>
-[Collection(PricingDatabaseDefinition.Name)]
-public class PricingEndToEndTests(PricingDatabaseFixture database)
+[Collection(DatabaseDefinition.Name)]
+public class PricingEndToEndTests(DatabaseFixture database)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

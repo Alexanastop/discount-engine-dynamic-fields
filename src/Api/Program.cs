@@ -2,6 +2,7 @@ using Api.Errors;
 using Api.Pricing;
 using Infrastructure;
 using Infrastructure.Pricing.Persistence;
+using Infrastructure.Tenancy.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Pricing.Application;
 
@@ -13,6 +14,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
 
 builder.Services
+    .AddTenancyInfrastructure(connectionString)
     .AddPricingApplication()
     .AddPricingInfrastructure(connectionString);
 
@@ -44,9 +46,14 @@ await app.RunAsync();
 static async Task PrepareDevelopmentDatabaseAsync(WebApplication app)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    var db = scope.ServiceProvider.GetRequiredService<PricingDbContext>();
-    await db.Database.MigrateAsync();
-    await PricingDemoData.SeedAsync(db, CancellationToken.None);
+
+    var tenancy = scope.ServiceProvider.GetRequiredService<TenancyDbContext>();
+    await tenancy.Database.MigrateAsync();
+    await TenancyDemoData.SeedAsync(tenancy, CancellationToken.None);
+
+    var pricing = scope.ServiceProvider.GetRequiredService<PricingDbContext>();
+    await pricing.Database.MigrateAsync();
+    await PricingDemoData.SeedAsync(pricing, CancellationToken.None);
 }
 
 /// <summary>Exposed for WebApplicationFactory in the integration tests.</summary>

@@ -17,8 +17,7 @@ public static class PricingEndpoints
 
         var pricing = app.MapGroup("/api/pricing")
             .WithTags("Pricing")
-            .RequireTenantHeader()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .RequireTenantHeader();
 
         pricing.MapPost("/discounts/calculate", CalculateDiscountsAsync)
             .WithName("CalculateDiscounts")

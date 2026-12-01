@@ -1,3 +1,4 @@
+using Infrastructure.Persistence;
 using Infrastructure.Pricing.Persistence.Models;
 using Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -17,12 +18,6 @@ public sealed class PricingDbContext(DbContextOptions<PricingDbContext> options,
 {
     public const string Schema = "pricing";
 
-    /// <summary>
-    /// SQL Server 2022 (compatibility level 160) is the oldest version this runs on. EF Core only
-    /// generates SQL that this version supports.
-    /// </summary>
-    private const int SqlServerCompatibilityLevel = 160;
-
     public DbSet<PriceList> PriceLists => Set<PriceList>();
 
     public DbSet<PriceListDiscount> PriceListDiscounts => Set<PriceListDiscount>();
@@ -36,13 +31,9 @@ public sealed class PricingDbContext(DbContextOptions<PricingDbContext> options,
     /// <summary>Read by the query filters; EF evaluates it per context instance, on every query.</summary>
     private Guid CurrentTenantId => tenantContext.TenantId;
 
-    public static void ConfigureSqlServer(DbContextOptionsBuilder builder, string connectionString)
-    {
-        ArgumentNullException.ThrowIfNull(builder);
-        builder.UseSqlServer(connectionString, sql => sql
-            .UseCompatibilityLevel(SqlServerCompatibilityLevel)
-            .MigrationsHistoryTable("__EFMigrationsHistory", Schema));
-    }
+    /// <summary>SQL Server 2022+ (compatibility level 160), as every context: see <see cref="SqlServerDefaults"/>.</summary>
+    public static void ConfigureSqlServer(DbContextOptionsBuilder builder, string connectionString) =>
+        SqlServerDefaults.Configure(builder, connectionString, Schema);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

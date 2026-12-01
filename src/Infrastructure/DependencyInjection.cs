@@ -2,6 +2,7 @@ using Infrastructure.Pricing.Coupons;
 using Infrastructure.Pricing.Persistence;
 using Infrastructure.Pricing.Providers;
 using Infrastructure.Tenancy;
+using Infrastructure.Tenancy.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Pricing.Application.Interfaces;
@@ -10,6 +11,24 @@ namespace Infrastructure;
 
 public static class DependencyInjection
 {
+    /// <summary>
+    /// Registers the current tenant of the request and the directory of tenants. Shared by every bounded
+    /// context; the Api checks the tenant against the directory before any query runs.
+    /// </summary>
+    public static IServiceCollection AddTenancyInfrastructure(this IServiceCollection services, string connectionString)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        services.TryAddScoped<TenantContext>();
+        services.TryAddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+
+        services.AddDbContext<TenancyDbContext>(options => TenancyDbContext.ConfigureSqlServer(options, connectionString));
+        services.AddScoped<ITenantDirectory, DatabaseTenantDirectory>();
+
+        return services;
+    }
+
     /// <summary>
     /// Registers the pricing database, the coupon service and the three discount providers.
     /// Everything that touches the DbContext is scoped: one instance per request.

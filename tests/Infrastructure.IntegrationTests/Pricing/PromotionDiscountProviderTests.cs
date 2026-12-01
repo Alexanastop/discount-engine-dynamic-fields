@@ -2,8 +2,8 @@ using Infrastructure.Pricing.Providers;
 
 namespace Infrastructure.IntegrationTests.Pricing;
 
-[Collection(PricingDatabaseDefinition.Name)]
-public class PromotionDiscountProviderTests(PricingDatabaseFixture database)
+[Collection(DatabaseDefinition.Name)]
+public class PromotionDiscountProviderTests(DatabaseFixture database)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 

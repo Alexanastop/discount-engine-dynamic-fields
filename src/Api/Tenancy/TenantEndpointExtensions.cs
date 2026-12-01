@@ -5,8 +5,9 @@ namespace Api.Tenancy;
 public static class TenantEndpointExtensions
 {
     /// <summary>
-    /// Requires the <c>X-Tenant-Id</c> header on every endpoint of the group: the filter enforces it,
-    /// and the OpenAPI document declares it. Both live here so they can't drift apart.
+    /// Requires a valid tenant on every endpoint of the group: the filter enforces it, and the OpenAPI
+    /// document declares the header and its two failures (400 invalid, 403 unknown or inactive).
+    /// All of it lives here so it can't drift apart.
     /// </summary>
     /// <remarks>
     /// The filter reads the header itself, so the endpoint metadata doesn't know about it;
@@ -17,6 +18,8 @@ public static class TenantEndpointExtensions
         ArgumentNullException.ThrowIfNull(group);
 
         group.AddEndpointFilter<TenantHeaderFilter>();
+        group.ProducesProblem(StatusCodes.Status400BadRequest);
+        group.ProducesProblem(StatusCodes.Status403Forbidden);
         group.AddOpenApiOperationTransformer((operation, _, _) =>
         {
             operation.Parameters ??= [];

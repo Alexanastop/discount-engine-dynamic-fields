@@ -1,4 +1,5 @@
 using Infrastructure.Pricing.Persistence.Models;
+using Infrastructure.Tenancy.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Pricing.Persistence;
@@ -14,8 +15,9 @@ namespace Infrastructure.Pricing.Persistence;
 /// </remarks>
 public static class PricingDemoData
 {
-    public static readonly Guid DemoTenantId = new("11111111-1111-1111-1111-111111111111");
-    public static readonly Guid OtherTenantId = new("22222222-2222-2222-2222-222222222222");
+    // The tenants themselves are registered by TenancyDemoData
+    public static readonly Guid DemoTenantId = TenancyDemoData.DemoTenantId;
+    public static readonly Guid OtherTenantId = TenancyDemoData.OtherTenantId;
 
     /// <summary>The same customer id exists in both tenants, with different price lists.</summary>
     public static readonly Guid DemoCustomerId = new("33333333-3333-3333-3333-333333333333");

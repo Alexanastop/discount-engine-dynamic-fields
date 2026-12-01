@@ -1,3 +1,4 @@
+using Infrastructure.Persistence;
 using Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -10,19 +11,10 @@ namespace Infrastructure.Pricing.Persistence;
 /// </summary>
 public sealed class PricingDbContextFactory : IDesignTimeDbContextFactory<PricingDbContext>
 {
-    /// <summary>
-    /// The local SQL Server 2022+ default instance, with Windows authentication. TrustServerCertificate
-    /// accepts the self-signed certificate of a development machine; never use it against a real server.
-    /// </summary>
-    public const string DefaultConnectionString =
-        "Server=localhost;Database=DiscountEngineDynamicFields;Trusted_Connection=True;TrustServerCertificate=True";
-
     public PricingDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Default") ?? DefaultConnectionString;
-
         var options = new DbContextOptionsBuilder<PricingDbContext>();
-        PricingDbContext.ConfigureSqlServer(options, connectionString);
+        PricingDbContext.ConfigureSqlServer(options, SqlServerDefaults.ConnectionStringFromEnvironment());
 
         // The tools never run tenant-filtered queries; any tenant will do.
         var tenant = new TenantContext();
