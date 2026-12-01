@@ -242,4 +242,9 @@ Not implemented. This is how the new engine would take over from the stored proc
 - **API tests** with `WebApplicationFactory`, which start the Api in memory and send HTTP requests: the tenant header (400, 403), request validation (400) and domain errors as ProblemDetails (422). Left out because the brief asks for a unit-testable subsystem, and the logic under the endpoint is covered: unit tests for the domain and application, integration tests on SQL Server for the data access and tenant isolation. The HTTP layer was checked by hand with `src/Api/Api.http`.
 - **Strongly typed ids** (`TenantId`, `CustomerId`) as value objects, so the two Guids can't be swapped by mistake. In a multi-tenant system that is one of the most dangerous mistakes. Left out because the pricing domain doesn't use ids at all (it doesn't know about tenants or customers), so the benefit would be two Guids in one query; they would need a shared kernel for both bounded contexts, plus EF Core value converters and API binding; and the end-to-end tests already catch a swap. In a larger codebase, where ids pass through many layers, they'd be worth it.
 
-_Topic 2 is in progress._
+## Topic 2: dynamic customer fields
+
+_In progress._ Assumptions so far:
+
+- **A dropdown holds one value.** "Dropdown controls with multiple selectable values" is read as a dropdown with several options to choose from, of which a customer has one, as a dropdown control works. Multi-select would make the value a set of options and each history entry a list of labels.
+- **A text sent to a dropdown is an error (422)**, even a blank one, rather than clearing the customer's choice. A field is cleared by sending neither a text nor an option.

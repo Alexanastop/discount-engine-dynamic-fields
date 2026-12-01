@@ -13,9 +13,14 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="CustomerFields.Domain.Entities" />
+    <Using Include="CustomerFields.Domain.Exceptions" />
+    <Using Include="CustomerFields.Domain.ValueObjects" />
+    <Using Include="CustomerFields.Tests.Fakes.TestData" Static="true" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\CustomerFields.Domain\CustomerFields.Domain.csproj" />
     <ProjectReference Include="..\..\src\CustomerFields.Application\CustomerFields.Application.csproj" />
   </ItemGroup>
 

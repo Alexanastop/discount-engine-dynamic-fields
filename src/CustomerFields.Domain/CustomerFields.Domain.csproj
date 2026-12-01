@@ -4,4 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- The FieldValue factories are internal so that requests go through CustomerField.ValueFrom; the tests use them directly -->
+    <InternalsVisibleTo Include="CustomerFields.Tests" />
+  </ItemGroup>
+
 </Project>
