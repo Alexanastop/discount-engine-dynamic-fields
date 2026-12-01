@@ -39,7 +39,9 @@ public sealed record Money
             throw new ArgumentException("Currency must be a three-letter ISO 4217 code, for example \"EUR\".", nameof(currency));
         }
 
-        Amount = amount;
+        // Exactly two decimals: decimal keeps its scale (10.0000 from the database, 100 from JSON),
+        // and serializers write it as is. Adding 0.00m raises the scale to at least two, rounding lowers it to two.
+        Amount = decimal.Round(amount + 0.00m, CentsDecimals);
         Currency = code;
     }
 

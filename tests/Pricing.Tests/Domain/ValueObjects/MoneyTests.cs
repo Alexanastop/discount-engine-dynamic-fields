@@ -16,6 +16,16 @@ public class MoneyTests
     public void Constructor_TrailingZerosBeyondCents_AreAccepted() =>
         Assert.Equal(Eur(10m), new Money(10.000m, "EUR"));
 
+    // decimal keeps its scale (10.0000 from a decimal(18,4) column, 100 from JSON), and serializers write it as is
+    [Theory]
+    [InlineData("10.0000", "10.00")]
+    [InlineData("100", "100.00")]
+    [InlineData("0.5", "0.50")]
+    public void Constructor_StoresTheAmountWithExactlyTwoDecimals(string amount, string expected) =>
+        Assert.Equal(
+            expected,
+            new Money(decimal.Parse(amount, CultureInfo.InvariantCulture), "EUR").Amount.ToString(CultureInfo.InvariantCulture));
+
     [Theory]
     [InlineData("")]
     [InlineData("  ")]

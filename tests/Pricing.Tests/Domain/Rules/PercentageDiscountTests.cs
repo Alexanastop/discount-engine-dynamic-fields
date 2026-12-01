@@ -23,6 +23,19 @@ public class PercentageDiscountTests
     public void CalculateOn_ReturnsPercentOfPriceRoundedToCents(decimal price, decimal percent, decimal expected) =>
         Assert.Equal(Eur(expected), new PercentageDiscount(percent).CalculateOn(Eur(price)));
 
+    // Multiplying by the percent first (price * 10 / 100) overflows decimal for huge prices,
+    // although the result fits; this is the price left after 5% in a request of 1e28
+    public static TheoryData<decimal, decimal, decimal> HugePrices => new()
+    {
+        { 9_500_000_000_000_000_000_000_000_000m, 10m, 950_000_000_000_000_000_000_000_000m },
+        { decimal.MaxValue, 100m, decimal.MaxValue },
+    };
+
+    [Theory]
+    [MemberData(nameof(HugePrices))]
+    public void CalculateOn_HugePrice_DoesNotOverflow(decimal price, decimal percent, decimal expected) =>
+        Assert.Equal(Eur(expected), new PercentageDiscount(percent).CalculateOn(Eur(price)));
+
     public static TheoryData<decimal, string> Descriptions => new()
     {
         { 5m, "5%" },

@@ -22,7 +22,10 @@ public sealed record PercentageDiscount : DiscountRule
     public override Money CalculateOn(Money currentPrice)
     {
         ArgumentNullException.ThrowIfNull(currentPrice);
-        return Money.RoundedToCents(currentPrice.Amount * Percent / 100m, currentPrice.Currency);
+
+        // Divide first: Percent / 100 is at most 1, so the product never exceeds the price and can't
+        // overflow decimal. (price * Percent / 100 overflows for huge prices, although the result fits.)
+        return Money.RoundedToCents(currentPrice.Amount * (Percent / 100m), currentPrice.Currency);
     }
 
     /// <summary>The percent with all its significant decimals, for example "5%" or "33.333%".</summary>

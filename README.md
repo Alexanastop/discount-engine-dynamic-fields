@@ -31,6 +31,8 @@ dotnet test
 dotnet run --project src/Api
 ```
 
+`dotnet run` starts the Api in Development: it uses the local SQL Server from `appsettings.Development.json`, applies the migrations and adds the demo data on startup. `src/Api/Api.http` has ready requests, including the brief's example. In any other environment the Api needs `ConnectionStrings__Default`, and fails at startup without it.
+
 The integration tests in `tests/Infrastructure.IntegrationTests` need the same SQL Server. They create their own database on it from the migrations and drop it at the end.
 
 ## Next steps

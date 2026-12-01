@@ -1,17 +1,53 @@
+using Api.Errors;
+using Api.Pricing;
+using Infrastructure;
+using Infrastructure.Pricing.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Pricing.Application;
+
 var builder = WebApplication.CreateBuilder(args);
 
+// Only appsettings.Development.json has a default (the local SQL Server). Any other environment must set
+// ConnectionStrings__Default, and fails here at startup if it doesn't, not at the first request.
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("Connection string 'Default' is not configured.");
+
+builder.Services
+    .AddPricingApplication()
+    .AddPricingInfrastructure(connectionString);
+
+// Validates request bodies from their DataAnnotations and IValidatableObject; failures are a 400.
+builder.Services.AddValidation();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ExceptionToProblemDetailsHandler>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    await PrepareDevelopmentDatabaseAsync(app);
 }
 
-app.UseHttpsRedirection();
+// No UseHttpsRedirection: an API should not redirect, because the client has already sent its data over
+// plain HTTP by then. TLS terminates at the gateway or load balancer in front of the service.
+app.MapPricingEndpoints();
 
-app.Run();
+await app.RunAsync();
+
+// Development only: create the database from the migrations and add the demo data of the brief's example.
+// Other environments apply migrations as a deployment step, never on startup.
+static async Task PrepareDevelopmentDatabaseAsync(WebApplication app)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<PricingDbContext>();
+    await db.Database.MigrateAsync();
+    await PricingDemoData.SeedAsync(db, CancellationToken.None);
+}
 
 /// <summary>Exposed for WebApplicationFactory in the integration tests.</summary>
 public partial class Program;
