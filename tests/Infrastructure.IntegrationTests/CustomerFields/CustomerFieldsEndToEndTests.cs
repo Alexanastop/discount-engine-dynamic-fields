@@ -135,6 +135,19 @@ public class CustomerFieldsEndToEndTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task GetField_ReturnsItWithItsOptionsInDisplayOrder_AndNullForAnUnknownField()
+    {
+        var priority = await CreateAsync("Priority", FieldType.Dropdown, "Medium", "High", "Low");
+
+        await using var read = new CustomerFieldsRequest(database, _tenantId);
+        var field = await read.Queries.GetFieldAsync(priority.Id, Ct);
+
+        Assert.Equal(("Priority", FieldType.Dropdown, true), (field!.Name, field.Type, field.IsActive));
+        Assert.Equal(["Medium", "High", "Low"], field.Options.Select(option => option.Label));
+        Assert.Null(await read.Queries.GetFieldAsync(Guid.NewGuid(), Ct));
+    }
+
+    [Fact]
     public async Task History_IsNullForAnUnknownField_AndEmptyForAValueNeverSet()
     {
         var notes = await CreateAsync("Notes", FieldType.Textbox);

@@ -29,6 +29,30 @@ public sealed class CustomerFieldQueries(CustomerFieldsDbContext db) : ICustomer
             .ToList();
     }
 
+    public async Task<CustomerFieldDto?> GetFieldAsync(Guid fieldId, CancellationToken cancellationToken)
+    {
+        var field = await db.CustomerFields
+            .AsNoTracking()
+            .Where(field => field.Id == fieldId)
+            .Select(field => new { field.Id, field.Name, field.Type, field.IsActive })
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (field is null)
+        {
+            return null;
+        }
+
+        var options = await db.FieldOptions
+            .AsNoTracking()
+            .Where(option => EF.Property<Guid>(option, FieldOptionConfiguration.FieldId) == fieldId)
+            .OrderBy(option => option.SortOrder)
+            .Select(option => new FieldOptionDto(option.Id, option.Label, option.SortOrder, option.IsActive))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return new CustomerFieldDto(field.Id, field.Name, field.Type, field.IsActive, options);
+    }
+
     public async Task<IReadOnlyList<ProfileFieldDto>> GetProfileAsync(Guid customerId, CancellationToken cancellationToken)
     {
         var fields = await db.CustomerFields

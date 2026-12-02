@@ -12,6 +12,9 @@ public interface ICustomerFieldQueries
     /// <summary>Every field, active or not, by name, each with all its options in display order.</summary>
     Task<IReadOnlyList<CustomerFieldDto>> ListFieldsAsync(CancellationToken cancellationToken);
 
+    /// <summary>One field, active or not, with all its options in display order; null if there is no such field.</summary>
+    Task<CustomerFieldDto?> GetFieldAsync(Guid fieldId, CancellationToken cancellationToken);
+
     /// <summary>
     /// A customer's profile: every active field, by name, with the customer's value or none. Customers live
     /// in the ERP, so the id isn't checked: a customer with no values gets every field empty.

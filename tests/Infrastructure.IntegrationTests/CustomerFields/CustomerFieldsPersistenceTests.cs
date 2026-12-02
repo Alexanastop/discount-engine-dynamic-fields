@@ -78,6 +78,7 @@ public class CustomerFieldsPersistenceTests(DatabaseFixture database)
         await using var request = new CustomerFieldsRequest(database, tenantB);
 
         Assert.Null(await request.Fields.FindAsync(fieldOfA.Id, Ct));
+        Assert.Null(await request.Queries.GetFieldAsync(fieldOfA.Id, Ct));
         Assert.False(await request.Fields.NameExistsAsync("Segment", Ct));
         Assert.Empty(await request.Queries.ListFieldsAsync(Ct));
         Assert.Null(await request.Queries.GetHistoryAsync(Guid.NewGuid(), fieldOfA.Id, Ct));

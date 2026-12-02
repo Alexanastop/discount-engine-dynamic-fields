@@ -1,4 +1,4 @@
-# Requests for the pricing endpoint. Run the Api in Development (dotnet run --project src/Api):
+# Requests for both topics. Run the Api in Development (dotnet run --project src/Api):
 # it creates the database and adds the demo data on startup.
 @Api_HostAddress = http://localhost:5033
 @DemoTenant = 11111111-1111-1111-1111-111111111111
@@ -72,3 +72,299 @@ X-Tenant-Id: {{DemoTenant}}
   "amount": 10.005,
   "currency": "EUR"
 }
+
+############################################################################################################
+# Customer fields (Topic 2). Send these in order: later requests use the responses of earlier ones
+# ("# @name" keeps a response; Visual Studio 2022 17.12+ and the VS Code REST Client support it).
+# The field names end in a timestamp, so every run creates new fields instead of a 409.
+############################################################################################################
+
+### A dropdown, added to every customer's profile -> 201 with its options and their ids
+# @name segment
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "Segment {{$timestamp}}",
+  "type": "Dropdown",
+  "optionLabels": ["Retail", "Wholesale", "Public sector"]
+}
+
+### A textbox -> 201
+# @name notes
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "Notes {{$timestamp}}",
+  "type": "Textbox"
+}
+
+### The customer picks "Retail" -> 200: the first transition, from no value, with its exact time
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "optionId": "{{segment.response.body.$.options[0].id}}"
+}
+
+### Then "Wholesale" -> 200: Retail -> Wholesale
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "optionId": "{{segment.response.body.$.options[1].id}}"
+}
+
+### "Wholesale" again -> 200 with "changed": false, and nothing recorded
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "optionId": "{{segment.response.body.$.options[1].id}}"
+}
+
+### A text for the dropdown -> 422, instead of silently clearing the customer's choice
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "text": "Retail"
+}
+
+### A misspelled property ("value" instead of "optionId") -> 400, instead of clearing the customer's choice
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "value": "Retail"
+}
+
+### A text in the textbox -> 200
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{notes.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "text": "Key account"
+}
+
+### The history of the dropdown -> 200: two transitions, oldest first
+GET {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}/history
+X-Tenant-Id: {{DemoTenant}}
+
+### The customer's profile -> 200: every active field by name, with this customer's values
+GET {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields
+X-Tenant-Id: {{DemoTenant}}
+
+### Stop offering "Wholesale" -> 204; the customer keeps it, the dropdown no longer offers it
+POST {{Api_HostAddress}}/api/customer-fields/{{segment.response.body.$.id}}/options/{{segment.response.body.$.options[1].id}}/deactivate
+X-Tenant-Id: {{DemoTenant}}
+
+### The dropdown's definition -> 200, with "Wholesale" inactive
+GET {{Api_HostAddress}}/api/customer-fields/{{segment.response.body.$.id}}
+X-Tenant-Id: {{DemoTenant}}
+
+### A second field with the same name -> 409
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "{{notes.response.body.$.name}}",
+  "type": "Textbox"
+}
+
+### A dropdown without options -> 422
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "Empty {{$timestamp}}",
+  "type": "Dropdown",
+  "optionLabels": []
+}
+
+### Deactivate the textbox -> 204; its values and history stay, but they can no longer change
+POST {{Api_HostAddress}}/api/customer-fields/{{notes.response.body.$.id}}/deactivate
+X-Tenant-Id: {{DemoTenant}}
+
+### A new text for the deactivated textbox -> 422
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{notes.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "text": "Strategic"
+}
+
+### The other tenant doesn't see this tenant's field -> 404
+GET {{Api_HostAddress}}/api/customer-fields/{{segment.response.body.$.id}}
+X-Tenant-Id: {{OtherTenant}}
+
+### An empty customer id -> 400
+GET {{Api_HostAddress}}/api/customers/00000000-0000-0000-0000-000000000000/fields
+X-Tenant-Id: {{DemoTenant}}
+
+############################################################################################################
+# Every other error. 409 for two requests at the same time and 500 can't be shown from here: the
+# integration tests cover the first, and the second is a bug.
+############################################################################################################
+
+### No tenant header -> 400
+GET {{Api_HostAddress}}/api/customer-fields
+
+### A tenant that isn't a GUID -> 400
+GET {{Api_HostAddress}}/api/customer-fields
+X-Tenant-Id: not-a-guid
+
+### An unknown tenant -> 403
+GET {{Api_HostAddress}}/api/customer-fields
+X-Tenant-Id: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+
+### A suspended tenant -> 403, the same answer as an unknown one
+GET {{Api_HostAddress}}/api/customer-fields
+X-Tenant-Id: {{SuspendedTenant}}
+
+### Broken JSON -> 400
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "Broken"
+
+### A missing name -> 400 with the error per property
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "type": "Textbox"
+}
+
+### The type as a number -> 400: only the names are accepted
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "Number {{$timestamp}}",
+  "type": 1
+}
+
+### An unknown type -> 400
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "Checkbox {{$timestamp}}",
+  "type": "Checkbox"
+}
+
+### A body without Content-Type -> 415
+POST {{Api_HostAddress}}/api/customer-fields
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "No content type {{$timestamp}}",
+  "type": "Textbox"
+}
+
+### Options for a textbox -> 422
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "Odd {{$timestamp}}",
+  "type": "Textbox",
+  "optionLabels": ["Yes", "No"]
+}
+
+### The same option twice, ignoring case -> 422
+POST {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "name": "Twice {{$timestamp}}",
+  "type": "Dropdown",
+  "optionLabels": ["Retail", "retail"]
+}
+
+### An option of another field -> 422
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "optionId": "{{segment.response.body.$.id}}"
+}
+
+### An option for the textbox -> 422
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{notes.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "optionId": "{{segment.response.body.$.options[0].id}}"
+}
+
+### The deactivated "Wholesale" for a customer -> 422
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "optionId": "{{segment.response.body.$.options[1].id}}"
+}
+
+### Deactivate "Retail" -> 204; "Public sector" is now the only active option
+POST {{Api_HostAddress}}/api/customer-fields/{{segment.response.body.$.id}}/options/{{segment.response.body.$.options[0].id}}/deactivate
+X-Tenant-Id: {{DemoTenant}}
+
+### Deactivate the last active option -> 422: deactivate the field instead
+POST {{Api_HostAddress}}/api/customer-fields/{{segment.response.body.$.id}}/options/{{segment.response.body.$.options[2].id}}/deactivate
+X-Tenant-Id: {{DemoTenant}}
+
+### A value for an unknown field -> 404
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{
+  "text": "Key account"
+}
+
+### The history of an unknown field -> 404
+GET {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/history
+X-Tenant-Id: {{DemoTenant}}
+
+### An option the dropdown doesn't have -> 404
+POST {{Api_HostAddress}}/api/customer-fields/{{segment.response.body.$.id}}/options/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/deactivate
+X-Tenant-Id: {{DemoTenant}}
+
+### Not a GUID in the path -> 404: the route doesn't match
+GET {{Api_HostAddress}}/api/customer-fields/not-a-guid
+X-Tenant-Id: {{DemoTenant}}
+
+### A path that exists, with a method it doesn't have -> 405
+PUT {{Api_HostAddress}}/api/customer-fields
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{}
+
+### Last, deactivate the dropdown too -> 204, so the next run starts from a clean profile
+POST {{Api_HostAddress}}/api/customer-fields/{{segment.response.body.$.id}}/deactivate
+X-Tenant-Id: {{DemoTenant}}

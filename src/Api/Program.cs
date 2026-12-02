@@ -1,6 +1,10 @@
+using System.Text.Json.Serialization;
+using Api.CustomerFields;
 using Api.Errors;
 using Api.Pricing;
+using CustomerFields.Application;
 using Infrastructure;
+using Infrastructure.CustomerFields.Persistence;
 using Infrastructure.Pricing.Persistence;
 using Infrastructure.Tenancy.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +20,20 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services
     .AddTenancyInfrastructure(connectionString)
     .AddPricingApplication()
-    .AddPricingInfrastructure(connectionString);
+    .AddPricingInfrastructure(connectionString)
+    .AddCustomerFieldsApplication()
+    .AddCustomerFieldsInfrastructure(connectionString);
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    // Enums travel as their names ("Textbox", "Dropdown") both ways, so the contract reads on its own;
+    // a number instead of a name is a 400
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+
+    // An unknown property is a 400, never ignored: "value" instead of "optionId" would otherwise clear the
+    // customer's value, and "couponCode" instead of "couponCodes" would price the order without the coupon
+    options.SerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+});
 
 // Validates request bodies from their DataAnnotations and IValidatableObject; failures are a 400.
 builder.Services.AddValidation();
@@ -38,11 +55,13 @@ if (app.Environment.IsDevelopment())
 // No UseHttpsRedirection: an API should not redirect, because the client has already sent its data over
 // plain HTTP by then. TLS terminates at the gateway or load balancer in front of the service.
 app.MapPricingEndpoints();
+app.MapCustomerFieldsEndpoints();
 
 await app.RunAsync();
 
 // Development only: create the database from the migrations and add the demo data of the brief's example.
-// Other environments apply migrations as a deployment step, never on startup.
+// Other environments apply migrations as a deployment step, never on startup. Customer fields need no demo
+// data: Api.http creates its own field on every run.
 static async Task PrepareDevelopmentDatabaseAsync(WebApplication app)
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -54,6 +73,9 @@ static async Task PrepareDevelopmentDatabaseAsync(WebApplication app)
     var pricing = scope.ServiceProvider.GetRequiredService<PricingDbContext>();
     await pricing.Database.MigrateAsync();
     await PricingDemoData.SeedAsync(pricing, CancellationToken.None);
+
+    var customerFields = scope.ServiceProvider.GetRequiredService<CustomerFieldsDbContext>();
+    await customerFields.Database.MigrateAsync();
 }
 
 /// <summary>
