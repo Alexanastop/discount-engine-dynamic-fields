@@ -1,3 +1,4 @@
+using Infrastructure.CustomerFields.Persistence;
 using Infrastructure.Persistence;
 using Infrastructure.Tenancy;
 using Infrastructure.Tenancy.Persistence;
@@ -6,10 +7,10 @@ using Microsoft.Data.SqlClient;
 namespace Infrastructure.IntegrationTests.Fixtures;
 
 /// <summary>
-/// A real SQL Server database with the tenancy and pricing schemas, created from the migrations once
-/// per test run and dropped at the end. It uses the server of <c>ConnectionStrings__Default</c>, or the
-/// local default instance, with its own database name. Each pricing test works in its own new tenant,
-/// so tests don't see each other's rows and need no cleanup between them.
+/// A real SQL Server database with the tenancy, pricing and customer fields schemas, created from the
+/// migrations once per test run and dropped at the end. It uses the server of <c>ConnectionStrings__Default</c>,
+/// or the local default instance, with its own database name. Each test that writes works in its own new
+/// tenant, so tests don't see each other's rows and need no cleanup between them.
 /// </summary>
 public sealed class DatabaseFixture : IAsyncLifetime
 {
@@ -32,6 +33,16 @@ public sealed class DatabaseFixture : IAsyncLifetime
         return new PricingDbContext(options.Options, tenant);
     }
 
+    public CustomerFieldsDbContext CreateCustomerFieldsContext(Guid tenantId)
+    {
+        var tenant = new TenantContext();
+        tenant.SetTenant(tenantId);
+
+        var options = new DbContextOptionsBuilder<CustomerFieldsDbContext>();
+        CustomerFieldsDbContext.ConfigureSqlServer(options, _connectionString);
+        return new CustomerFieldsDbContext(options.Options, tenant);
+    }
+
     public TenancyDbContext CreateTenancyContext()
     {
         var options = new DbContextOptionsBuilder<TenancyDbContext>();
@@ -51,16 +62,21 @@ public sealed class DatabaseFixture : IAsyncLifetime
     {
         var ct = TestContext.Current.CancellationToken;
 
-        // Two contexts, two schemas, two migration histories, one database
+        // Three contexts, three schemas, three migration histories, one database
         await using (var tenancy = CreateTenancyContext())
         {
             await tenancy.Database.MigrateAsync(ct);
             await TenancyDemoData.SeedAsync(tenancy, ct);
         }
 
-        await using var pricing = CreateContext(PricingDemoData.DemoTenantId);
-        await pricing.Database.MigrateAsync(ct);
-        await PricingDemoData.SeedAsync(pricing, ct);
+        await using (var pricing = CreateContext(PricingDemoData.DemoTenantId))
+        {
+            await pricing.Database.MigrateAsync(ct);
+            await PricingDemoData.SeedAsync(pricing, ct);
+        }
+
+        await using var customerFields = CreateCustomerFieldsContext(TenancyDemoData.DemoTenantId);
+        await customerFields.Database.MigrateAsync(ct);
     }
 
     public async ValueTask DisposeAsync()

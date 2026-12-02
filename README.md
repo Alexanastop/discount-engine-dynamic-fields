@@ -43,7 +43,7 @@ dotnet test --project tests/Pricing.Tests
 dotnet test
 ```
 
-The first runs the 67 unit tests and needs nothing but the SDK. The second runs everything, including the 37 integration tests, which need SQL Server: they create their own database on it from the migrations and drop it at the end.
+The first runs the 67 unit tests and needs nothing but the SDK. The second runs everything, including the 55 integration tests, which need SQL Server: they create their own database on it from the migrations and drop it at the end.
 
 ## Database
 
@@ -53,11 +53,12 @@ The first runs the 67 unit tests and needs nothing but the SDK. The second runs 
 dotnet tool restore
 dotnet ef database update --project src/Infrastructure --startup-project src/Infrastructure --context TenancyDbContext
 dotnet ef database update --project src/Infrastructure --startup-project src/Infrastructure --context PricingDbContext
+dotnet ef database update --project src/Infrastructure --startup-project src/Infrastructure --context CustomerFieldsDbContext
 ```
 
 This uses `Server=localhost` and the database `DiscountEngineDynamicFields`, or `ConnectionStrings__Default` when it's set. EF Core generates SQL for compatibility level 160 (SQL Server 2022).
 
-Each bounded context has its own DbContext and schema; pricing uses the `pricing` schema. The tenants that may use the service are in the `tenancy` schema, shared by every context. No other schema references it with foreign keys, so each context can still move to its own database. The migrations create the tables with check constraints and tenant-aware foreign keys.
+Each bounded context has its own DbContext and schema: `pricing` and `customerfields`. The tenants that may use the service are in the `tenancy` schema, shared by every context. No other schema references it with foreign keys, so each context can still move to its own database. The migrations create the tables with check constraints and tenant-aware foreign keys.
 
 The demo data (the brief's example, a second tenant and a suspended one) comes from `TenancyDemoData.SeedAsync` and `PricingDemoData.SeedAsync`, never from the migrations, so it can't reach other environments. The Api adds it on startup in Development, and the integration tests add it to their own database; the commands above don't.
 
@@ -235,7 +236,7 @@ Not implemented. This is how the new engine would take over from the stored proc
 ### What the tests cover
 
 - `tests/Pricing.Tests`, 67 unit tests, with no database: the domain and the handler, including the brief's example, the priority order, cascading, rounding, capping, `Money` and the discount rules.
-- `tests/Infrastructure.IntegrationTests`, 37 integration tests on SQL Server: tenant isolation by the query filter, check constraints and tenant-aware foreign keys, the three providers, the tenant directory, and the whole calculation from the database to the breakdown.
+- `tests/Infrastructure.IntegrationTests`, on SQL Server, 37 tests for pricing and tenancy: tenant isolation by the query filter, check constraints and tenant-aware foreign keys, the three providers, the tenant directory, and the whole calculation from the database to the breakdown.
 
 ## Next steps
 

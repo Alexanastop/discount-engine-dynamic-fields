@@ -1,3 +1,7 @@
+using CustomerFields.Application.Interfaces;
+using Infrastructure.CustomerFields.Persistence;
+using Infrastructure.CustomerFields.Queries;
+using Infrastructure.CustomerFields.Repositories;
 using Infrastructure.Pricing.Coupons;
 using Infrastructure.Pricing.Persistence;
 using Infrastructure.Pricing.Providers;
@@ -51,6 +55,28 @@ public static class DependencyInjection
         services.AddScoped<IDiscountProvider, PriceListDiscountProvider>();
         services.AddScoped<IDiscountProvider, PromotionDiscountProvider>();
         services.AddScoped<IDiscountProvider, CouponDiscountProvider>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the customer fields database, its repositories and unit of work (the write side), and its
+    /// queries (the read side). All scoped, so one request's handlers share one DbContext and one save.
+    /// </summary>
+    public static IServiceCollection AddCustomerFieldsInfrastructure(this IServiceCollection services, string connectionString)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        services.TryAddScoped<TenantContext>();
+        services.TryAddScoped<ITenantContext>(sp => sp.GetRequiredService<TenantContext>());
+
+        services.AddDbContext<CustomerFieldsDbContext>(options => CustomerFieldsDbContext.ConfigureSqlServer(options, connectionString));
+
+        services.AddScoped<ICustomerFieldRepository, CustomerFieldRepository>();
+        services.AddScoped<ICustomerFieldValueRepository, CustomerFieldValueRepository>();
+        services.AddScoped<IUnitOfWork, CustomerFieldsUnitOfWork>();
+        services.AddScoped<ICustomerFieldQueries, CustomerFieldQueries>();
 
         return services;
     }

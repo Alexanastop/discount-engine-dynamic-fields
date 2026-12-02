@@ -1,3 +1,9 @@
+using CustomerFields.Application;
+using CustomerFields.Application.Commands.CreateCustomerField;
+using CustomerFields.Application.Commands.DeactivateCustomerField;
+using CustomerFields.Application.Commands.DeactivateFieldOption;
+using CustomerFields.Application.Commands.SetCustomerFieldValue;
+using CustomerFields.Application.Interfaces;
 using Infrastructure.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
 using Pricing.Application;
@@ -30,5 +36,29 @@ public class DependencyInjectionTests
         Assert.Same(
             scope.ServiceProvider.GetRequiredService<TenantContext>(),
             scope.ServiceProvider.GetRequiredService<ITenantContext>());
+    }
+
+    [Fact]
+    public void AddCustomerFields_NextToPricing_ResolvesItsHandlersAndQueries()
+    {
+        var services = new ServiceCollection()
+            .AddTenancyInfrastructure(NotOpened)
+            .AddPricingApplication()
+            .AddPricingInfrastructure(NotOpened)
+            .AddCustomerFieldsApplication()
+            .AddCustomerFieldsInfrastructure(NotOpened);
+
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        using var scope = provider.CreateScope();
+
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<CreateCustomerFieldHandler>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<SetCustomerFieldValueHandler>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<DeactivateCustomerFieldHandler>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<DeactivateFieldOptionHandler>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICustomerFieldQueries>());
+
+        // Both contexts filter by the one tenant the request set
+        Assert.Single(services, d => d.ServiceType == typeof(ITenantContext));
+        Assert.Single(services, d => d.ServiceType == typeof(TimeProvider));
     }
 }
