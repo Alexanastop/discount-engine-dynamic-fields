@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="NSubstitute" Version="6.2.0" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
 
@@ -16,6 +15,14 @@
     <Using Include="CustomerFields.Domain.Entities" />
     <Using Include="CustomerFields.Domain.Exceptions" />
     <Using Include="CustomerFields.Domain.ValueObjects" />
+    <Using Include="CustomerFields.Application.Commands.CreateCustomerField" />
+    <Using Include="CustomerFields.Application.Commands.DeactivateCustomerField" />
+    <Using Include="CustomerFields.Application.Commands.DeactivateFieldOption" />
+    <Using Include="CustomerFields.Application.Commands.SetCustomerFieldValue" />
+    <Using Include="CustomerFields.Application.Exceptions" />
+    <Using Include="CustomerFields.Application.Interfaces" />
+    <Using Include="CustomerFields.Application.Queries" />
+    <Using Include="CustomerFields.Tests.Fakes" />
     <Using Include="CustomerFields.Tests.Fakes.TestData" Static="true" />
   </ItemGroup>
 

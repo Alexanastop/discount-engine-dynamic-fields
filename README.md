@@ -246,5 +246,10 @@ Not implemented. This is how the new engine would take over from the stored proc
 
 _In progress._ Assumptions so far:
 
-- **A dropdown holds one value.** "Dropdown controls with multiple selectable values" is read as a dropdown with several options to choose from, of which a customer has one, as a dropdown control works. Multi-select would make the value a set of options and each history entry a list of labels.
+- **A dropdown holds one value.** The brief's dropdowns with several values to choose from are read as dropdowns with several options, of which a customer has one, as a dropdown control works. Multi-select would make the value a set of options and each history entry a list of labels.
 - **A text sent to a dropdown is an error (422)**, even a blank one, rather than clearing the customer's choice. A field is cleared by sending neither a text nor an option.
+- **Fields and options are deactivated, never deleted**, so the values that use them and their history stay. Deactivation is one-way for now, and a deactivated field keeps its name, so a new field can't take it. Reactivation is a next step.
+
+Known limitation so far:
+
+- **Two deactivations at the same moment can leave a dropdown with no active option.** A dropdown always keeps at least one active option, but two requests that deactivate its last two at the same moment can both succeed: each sees two active options and changes a different row, so nothing conflicts. The field would stay active with no option left to choose; deactivating the field is the way out. The fix is a concurrency token (`rowversion`) on the field, updated with every change to its options, so the second request gets a 409. Left out because it takes two admins changing the same field at the same moment.
