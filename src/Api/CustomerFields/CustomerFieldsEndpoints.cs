@@ -74,7 +74,13 @@ public static class CustomerFieldsEndpoints
 
         profile.MapPut("/{fieldId:guid}", SetValueAsync)
             .WithName("SetCustomerFieldValue")
-            .WithSummary("Sets the customer's value: a text for a textbox, an option for a dropdown, or neither to clear it. Records the transition and its time.")
+            .WithSummary("Sets the customer's value: a text for a textbox, an option for a dropdown. Without either it's a 400: clearing is a DELETE. Records the transition and its time.")
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
+        profile.MapDelete("/{fieldId:guid}", ClearValueAsync)
+            .WithName("ClearCustomerFieldValue")
+            .WithSummary("Clears the customer's value and records the transition and its time. Clearing a value that is already empty changes nothing.")
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
@@ -125,6 +131,14 @@ public static class CustomerFieldsEndpoints
         SetCustomerFieldValueHandler handler,
         CancellationToken cancellationToken) =>
         await handler.HandleAsync(request.ToCommand(customerId, fieldId), cancellationToken) is { } result
+            ? TypedResults.Ok(result)
+            : TypedResults.NotFound();
+
+    // The same command with neither a text nor an option: the domain's "no value". A 200 with the transition,
+    // like the PUT, because the time of the change is part of the history the client may show.
+    private static async Task<Results<Ok<SetCustomerFieldValueResult>, NotFound>> ClearValueAsync(
+        Guid customerId, Guid fieldId, SetCustomerFieldValueHandler handler, CancellationToken cancellationToken) =>
+        await handler.HandleAsync(new SetCustomerFieldValueCommand(customerId, fieldId, Text: null, OptionId: null), cancellationToken) is { } result
             ? TypedResults.Ok(result)
             : TypedResults.NotFound();
 

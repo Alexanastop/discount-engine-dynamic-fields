@@ -138,7 +138,7 @@ X-Tenant-Id: {{DemoTenant}}
   "text": "Retail"
 }
 
-### A misspelled property ("value" instead of "optionId") -> 400, instead of clearing the customer's choice
+### A misspelled property ("value" instead of "optionId") -> 400: an unknown property is never ignored
 PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}
 Content-Type: application/json
 X-Tenant-Id: {{DemoTenant}}
@@ -155,6 +155,17 @@ X-Tenant-Id: {{DemoTenant}}
 {
   "text": "Key account"
 }
+
+### A PUT without a value -> 400: it never clears; clearing is a DELETE
+PUT {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{notes.response.body.$.id}}
+Content-Type: application/json
+X-Tenant-Id: {{DemoTenant}}
+
+{}
+
+### Clear the textbox -> 200: the transition from "Key account" to no value, with its time
+DELETE {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{notes.response.body.$.id}}
+X-Tenant-Id: {{DemoTenant}}
 
 ### The history of the dropdown -> 200: two transitions, oldest first
 GET {{Api_HostAddress}}/api/customers/{{DemoCustomer}}/fields/{{segment.response.body.$.id}}/history

@@ -316,10 +316,11 @@ erDiagram
 | `POST /api/customer-fields/{fieldId}/deactivate` | Deactivates a field | 204, 404, 409 |
 | `POST /api/customer-fields/{fieldId}/options/{optionId}/deactivate` | Deactivates one option | 204, 404, 409, 422 |
 | `GET /api/customers/{customerId}/fields` | The customer's profile: every active field, with the customer's value | 200, 400 |
-| `PUT /api/customers/{customerId}/fields/{fieldId}` | Sets the value: `{"text": ...}`, `{"optionId": ...}`, or `{}` to clear it | 200, 400, 404, 409, 422 |
+| `PUT /api/customers/{customerId}/fields/{fieldId}` | Sets the value: `{"text": ...}` or `{"optionId": ...}`; without either, a 400 | 200, 400, 404, 409, 422 |
+| `DELETE /api/customers/{customerId}/fields/{fieldId}` | Clears the value | 200, 400, 404, 409, 422 |
 | `GET /api/customers/{customerId}/fields/{fieldId}/history` | Every transition of the value, oldest first | 200, 404 |
 
-Every endpoint needs the `X-Tenant-Id` header (400, 403), as in Topic 1. Errors are ProblemDetails: 400 for a malformed request, 404 for a field or option that isn't there, 409 for two requests at the same moment, and 422 for a broken rule, with the rule in `detail`. A 409 can be retried: even two identical deactivations at the same moment give a 204 and a 409, and the retry of the second gets a 204. `PUT` returns the transition it recorded, with its time, or `"changed": false` when the value was already the same, so sending it twice changes nothing.
+Every endpoint needs the `X-Tenant-Id` header (400, 403), as in Topic 1. Errors are ProblemDetails: 400 for a malformed request, 404 for a field or option that isn't there, 409 for two requests at the same moment, and 422 for a broken rule, with the rule in `detail`. A 409 can be retried: even two identical deactivations at the same moment give a 204 and a 409, and the retry of the second gets a 204. `PUT` and `DELETE` return the transition they recorded, with its time, or `"changed": false` when the value was already the same, so sending either twice changes nothing.
 
 ### A value change, step by step
 
@@ -348,7 +349,8 @@ sequenceDiagram
 ### Assumptions
 
 - **A dropdown holds one value.** The brief's dropdowns with several values to choose from are read as dropdowns with several options, of which a customer has one, as a dropdown control works. Multi-select would make the value a set of options and each history entry a list of labels.
-- **A text sent to a dropdown is an error (422)**, even a blank one, rather than clearing the customer's choice. A field is cleared by sending neither a text nor an option.
+- **A text sent to a dropdown is an error (422)**, rather than clearing the customer's choice.
+- **Clearing is its own request**, `DELETE`. A `PUT` always sets a value: one without a text or an option, or with a blank text, is a 400. In JavaScript `JSON.stringify({ text: undefined })` is `{}`, so if `{}` cleared, a client bug would erase the customer's value without an error.
 - **A definition is fixed once created:** its name, type and options. Changing them would change the meaning of the values that already exist; renaming and adding options are next steps.
 - **Fields and options are deactivated, never deleted**, so the values that use them and their history stay. Deactivation is one-way for now, and a deactivated field keeps its name, so a new field can't take it. Reactivation is a next step.
 - **The profile shows the active fields only.** A deactivated field's values stay, and its history can still be read.
@@ -356,7 +358,7 @@ sequenceDiagram
 - **The history records what the user saw**, in the order the changes were saved, with the time in UTC. It doesn't record who made a change: there are no users here yet, only a tenant (see next steps).
 - **Names and labels ignore case**, as SQL Server's usual case-insensitive collation does (this server's is `SQL_Latin1_General_CP1_CI_AS`). On a case-sensitive database, "Notes" and "notes" could both exist. Two labels that only the collation treats as the same, such as "Straße" and "Strasse", are a 422.
 - **Limits**, for sanity rather than from the brief: names and labels up to 100 characters, a text up to 500, and up to 50 options in a dropdown.
-- **An unknown JSON property is a 400**, in both topics. Ignored, it would clear a value ("value" instead of "optionId") or price an order without its coupon ("couponCode" instead of "couponCodes").
+- **An unknown JSON property is a 400**, in both topics. Ignored, it would silently drop part of a request: an order would be priced without its coupon ("couponCode" instead of "couponCodes").
 
 ### What the tests cover
 
