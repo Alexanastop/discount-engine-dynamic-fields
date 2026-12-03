@@ -9,7 +9,8 @@ namespace CustomerFields.Application.Interfaces;
 public interface IUnitOfWork
 {
     /// <exception cref="ConflictException">
-    /// Someone else changed the same value first, or a field with the same name was added in the meantime.
+    /// Someone else changed the same value or the same field first, or a field with the same name was added
+    /// in the meantime.
     /// </exception>
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

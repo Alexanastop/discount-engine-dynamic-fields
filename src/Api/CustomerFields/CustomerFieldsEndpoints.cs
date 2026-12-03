@@ -53,11 +53,13 @@ public static class CustomerFieldsEndpoints
 
         fields.MapPost("/{fieldId:guid}/deactivate", DeactivateFieldAsync)
             .WithName("DeactivateCustomerField")
-            .WithSummary("Stops the field from accepting changes; its values and their history stay. Repeating it changes nothing.");
+            .WithSummary("Stops the field from accepting changes; its values and their history stay. Repeating it changes nothing.")
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         fields.MapPost("/{fieldId:guid}/options/{optionId:guid}/deactivate", DeactivateOptionAsync)
             .WithName("DeactivateFieldOption")
             .WithSummary("Stops offering one option of a dropdown; customers who have it keep it. Repeating it changes nothing.")
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 
         var profile = app.MapGroup("/api/customers/{customerId:guid}/fields")

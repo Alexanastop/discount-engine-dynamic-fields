@@ -1,3 +1,4 @@
+using CustomerFields.Application.Exceptions;
 using CustomerFields.Application.Interfaces;
 using CustomerFields.Domain.Entities;
 using CustomerFields.Domain.Exceptions;
@@ -6,8 +7,9 @@ namespace CustomerFields.Application.Commands.DeactivateFieldOption;
 
 /// <summary>Deactivates one option of a dropdown. Deactivating it again changes nothing.</summary>
 /// <remarks>
-/// Known limitation: two requests that deactivate a dropdown's last two active options at the same moment
-/// can both pass the domain's check, because each changes a different row. See the README.
+/// Two requests that deactivate a dropdown's last two active options at the same moment both pass the domain's
+/// check, each for a different row; the field's concurrency token makes the second save a conflict (409),
+/// so the dropdown keeps an active option.
 /// </remarks>
 public sealed class DeactivateFieldOptionHandler
 {
@@ -25,6 +27,7 @@ public sealed class DeactivateFieldOptionHandler
 
     /// <returns>False if there is no such field, it isn't a dropdown, or it has no such option.</returns>
     /// <exception cref="InvalidFieldDefinitionException">It is the dropdown's last active option (422).</exception>
+    /// <exception cref="ConflictException">Someone else changed the same field at the same time (409).</exception>
     public async Task<bool> HandleAsync(DeactivateFieldOptionCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);

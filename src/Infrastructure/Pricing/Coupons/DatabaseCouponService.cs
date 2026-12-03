@@ -1,5 +1,6 @@
 using Infrastructure.Pricing.Mapping;
 using Infrastructure.Pricing.Persistence;
+using Infrastructure.Pricing.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Pricing.Coupons;
@@ -26,14 +27,15 @@ public sealed class DatabaseCouponService(PricingDbContext db, TimeProvider time
         var now = timeProvider.GetUtcNow();
 
         // A fixed-amount coupon in another currency can't apply; like an expired one, it's ignored
-        // rather than failing the whole calculation, because the customer typed it.
+        // rather than failing the whole calculation, because the customer typed it. A percentage fits any
+        // currency, even if a currency was stored with it.
         var currency = orderCurrency.Trim().ToUpperInvariant();
 
         // Contains becomes OPENJSON (SQL Server 2016+): one query and one parameter for all the codes.
         var coupons = await db.Coupons
             .AsNoTracking()
             .Where(c => c.TenantId == tenantId && normalizedCodes.Contains(c.Code) && c.IsActive && c.ValidFrom <= now && now < c.ValidTo)
-            .Where(c => c.Currency == null || c.Currency == currency)
+            .Where(c => c.Type == DiscountType.Percentage || c.Currency == currency)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 

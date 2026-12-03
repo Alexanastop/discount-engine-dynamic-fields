@@ -35,7 +35,7 @@ internal sealed class CustomerFieldValueConfiguration : IEntityTypeConfiguration
 
         // Two requests that change the same value at the same time: the second finds another rowversion
         // and fails, instead of overwriting the first and leaving a history that skips a step
-        builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
+        builder.Property<byte[]>(CustomerFieldsDbContext.RowVersion).IsRowVersion().IsRequired();
 
         builder.HasMany(x => x.History)
             .WithOne()

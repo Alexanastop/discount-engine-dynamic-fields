@@ -2,8 +2,9 @@ namespace Pricing.Domain.Exceptions;
 
 /// <summary>
 /// Two amounts in different currencies were combined, for example a fixed price list discount in USD
-/// on a EUR order: a configuration error that should surface. (Coupons in another currency are
-/// filtered out before they get here, because the customer typed them.)
+/// on a EUR order: a configuration error that should surface. (Fixed coupons and promotions in another
+/// currency are skipped before they get here: a coupon because the customer typed it, a promotion because it
+/// applies to the tenant's orders in every currency.)
 /// </summary>
 public sealed class CurrencyMismatchException : DomainException
 {

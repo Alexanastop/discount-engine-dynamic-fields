@@ -2,7 +2,8 @@ namespace CustomerFields.Application.Exceptions;
 
 /// <summary>
 /// The request conflicts with the current state: a field with the same name already exists, or someone
-/// else changed the same value first. The API maps it to 409 Conflict, and the client can reload and retry.
+/// else changed the same value or the same field first. The API maps it to 409 Conflict, and the client can
+/// reload and retry.
 /// </summary>
 /// <remarks>
 /// Defined here, not in Infrastructure, so the application and the API never see EF Core's exceptions:

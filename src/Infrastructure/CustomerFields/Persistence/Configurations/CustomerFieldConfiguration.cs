@@ -31,5 +31,11 @@ internal sealed class CustomerFieldConfiguration : IEntityTypeConfiguration<Cust
         // A name is unique within a tenant; with SQL Server's usual collation, ignoring case, like the domain.
         // The handler checks it first, for a clear message; this catches two requests at the same time.
         builder.HasIndex(CustomerFieldsDbContext.TenantId, nameof(CustomerField.Name)).IsUnique();
+
+        // The aggregate's concurrency token. Every change to the field or to one of its options updates this
+        // row (see CustomerFieldsDbContext), so two requests that change the same field at the same time
+        // conflict, even when each changes a different option: the second gets a 409 instead of breaking a
+        // rule that each checked alone, such as "a dropdown keeps at least one active option".
+        builder.Property<byte[]>(CustomerFieldsDbContext.RowVersion).IsRowVersion().IsRequired();
     }
 }

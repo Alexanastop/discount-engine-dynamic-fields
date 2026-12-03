@@ -129,6 +129,67 @@ public class CustomerFieldsPersistenceTests(DatabaseFixture database)
     }
 
     [Fact]
+    public async Task RowVersion_TwoOptionsDeactivatedAtTheSameTime_SecondGetsConflict_AndOneOptionStaysActive()
+    {
+        var tenantId = Guid.NewGuid();
+        var segment = await CreateAsync(tenantId, "Segment", FieldType.Dropdown, "Retail", "Wholesale");
+        await using var first = new CustomerFieldsRequest(database, tenantId);
+        await using var second = new CustomerFieldsRequest(database, tenantId);
+
+        // Each loaded two active options, so each passed the "last active option" rule, for a different row
+        var firstCopy = (DropdownField)(await first.Fields.FindAsync(segment.Id, Ct))!;
+        var secondCopy = (DropdownField)(await second.Fields.FindAsync(segment.Id, Ct))!;
+        firstCopy.DeactivateOption(segment.Options[0].Id);
+        secondCopy.DeactivateOption(segment.Options[1].Id);
+        await first.UnitOfWork.SaveChangesAsync(Ct);
+
+        var conflict = await Assert.ThrowsAsync<ConflictException>(() => second.UnitOfWork.SaveChangesAsync(Ct));
+        Assert.Contains("changed this field", conflict.Message, StringComparison.Ordinal);
+
+        await using var check = new CustomerFieldsRequest(database, tenantId);
+        var field = await check.Queries.GetFieldAsync(segment.Id, Ct);
+        Assert.Equal([false, true], field!.Options.Select(option => option.IsActive));
+    }
+
+    [Fact]
+    public async Task RowVersion_ChangingAnOption_MovesTheFieldsRowVersion()
+    {
+        var tenantId = Guid.NewGuid();
+        var segment = await CreateAsync(tenantId, "Segment", FieldType.Dropdown, "Retail", "Wholesale");
+        var before = await RowVersionOfAsync(tenantId, segment.Id);
+
+        await using (var request = new CustomerFieldsRequest(database, tenantId))
+        {
+            Assert.True(await request.DeactivateOptionAsync(segment.Id, segment.Options[0].Id));
+        }
+
+        Assert.NotEqual(before, await RowVersionOfAsync(tenantId, segment.Id));
+    }
+
+    // One after the other, deactivating again changes nothing (204 both times). At the same moment, both change
+    // the field's row, so the second is a conflict like any other (409), and its retry succeeds.
+    [Fact]
+    public async Task RowVersion_FieldDeactivatedTwiceAtTheSameTime_SecondGetsConflict_AndItsRetrySucceeds()
+    {
+        var tenantId = Guid.NewGuid();
+        var notes = await CreateAsync(tenantId, "Notes", FieldType.Textbox);
+        await using var first = new CustomerFieldsRequest(database, tenantId);
+        await using var second = new CustomerFieldsRequest(database, tenantId);
+
+        // Both loaded the field while it was still active
+        (await first.Fields.FindAsync(notes.Id, Ct))!.Deactivate();
+        (await second.Fields.FindAsync(notes.Id, Ct))!.Deactivate();
+        await first.UnitOfWork.SaveChangesAsync(Ct);
+
+        var conflict = await Assert.ThrowsAsync<ConflictException>(() => second.UnitOfWork.SaveChangesAsync(Ct));
+        Assert.Contains("changed this field", conflict.Message, StringComparison.Ordinal);
+
+        // The retry is a new request: it loads the field inactive, so nothing changes and nothing conflicts
+        await using var retry = new CustomerFieldsRequest(database, tenantId);
+        Assert.True(await retry.DeactivateFieldAsync(notes.Id));
+    }
+
+    [Fact]
     public async Task RowVersion_ChangeAtTheSameTime_SecondGetsConflict_AndTheHistorySkipsNothing()
     {
         var tenantId = Guid.NewGuid();
@@ -237,6 +298,15 @@ public class CustomerFieldsPersistenceTests(DatabaseFixture database)
         db.Database.ExecuteSqlAsync(
             $"INSERT INTO customerfields.CustomerFieldValues (TenantId, CustomerId, FieldId, Text, OptionId) VALUES ({tenantId}, {Guid.NewGuid()}, {fieldId}, {text}, {optionId})",
             Ct);
+
+    private async Task<byte[]> RowVersionOfAsync(Guid tenantId, Guid fieldId)
+    {
+        await using var db = database.CreateCustomerFieldsContext(tenantId);
+        return await db.CustomerFields
+            .Where(field => field.Id == fieldId)
+            .Select(field => EF.Property<byte[]>(field, CustomerFieldsDbContext.RowVersion))
+            .SingleAsync(Ct);
+    }
 
     private static Task<List<Guid>> TenantsOf<T>(IQueryable<T> rows)
         where T : class =>

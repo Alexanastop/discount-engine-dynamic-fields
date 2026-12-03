@@ -1,4 +1,5 @@
 using CustomerFields.Domain.Entities;
+using Infrastructure.CustomerFields.Persistence.Configurations;
 using Infrastructure.Persistence;
 using Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,9 @@ public sealed class CustomerFieldsDbContext(DbContextOptions<CustomerFieldsDbCon
     /// <summary>The name of the shadow property that every entity of this context has.</summary>
     public const string TenantId = nameof(TenantId);
 
+    /// <summary>The name of the concurrency token of the field and of the value aggregates.</summary>
+    public const string RowVersion = nameof(RowVersion);
+
     public DbSet<CustomerField> CustomerFields => Set<CustomerField>();
 
     public DbSet<FieldOption> FieldOptions => Set<FieldOption>();
@@ -39,13 +43,13 @@ public sealed class CustomerFieldsDbContext(DbContextOptions<CustomerFieldsDbCon
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        StampTenantOnNewRows();
+        PrepareChanges();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        StampTenantOnNewRows();
+        PrepareChanges();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -63,6 +67,16 @@ public sealed class CustomerFieldsDbContext(DbContextOptions<CustomerFieldsDbCon
         modelBuilder.Entity<CustomerFieldValueChange>().HasQueryFilter(x => EF.Property<Guid>(x, TenantId) == CurrentTenantId);
     }
 
+    private void PrepareChanges()
+    {
+        // Finds the history entries added to a loaded value's collection, and the options changed in a
+        // loaded dropdown, so the two steps below see them
+        ChangeTracker.DetectChanges();
+
+        StampTenantOnNewRows();
+        TouchFieldsWithChangedOptions();
+    }
+
     /// <summary>
     /// Gives every new row the current tenant. The aggregate roots first: EF then copies the tenant into
     /// their new options and history entries, whose foreign keys include it. The second pass only sets
@@ -70,9 +84,6 @@ public sealed class CustomerFieldsDbContext(DbContextOptions<CustomerFieldsDbCon
     /// </summary>
     private void StampTenantOnNewRows()
     {
-        // Finds the history entries added to a loaded value's collection, so they are "Added" below
-        ChangeTracker.DetectChanges();
-
         var added = ChangeTracker.Entries()
             .Where(entry => entry.State == EntityState.Added)
             .OrderBy(entry => entry.Entity is CustomerField or CustomerFieldValue ? 0 : 1)
@@ -85,6 +96,32 @@ public sealed class CustomerFieldsDbContext(DbContextOptions<CustomerFieldsDbCon
             if (!Equals(property.CurrentValue, tenantId))
             {
                 property.CurrentValue = tenantId;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A changed, added or removed option is a change to its dropdown: the dropdown's row is updated too, so
+    /// its <see cref="RowVersion"/> is checked and moves on. Without this, two requests that each deactivate a
+    /// different option would never conflict. The update sets <c>IsActive</c> to its own value: no data changes.
+    /// </summary>
+    /// <remarks>
+    /// Today options only change (deactivation); adding them is a next step, and it is covered already.
+    /// A new dropdown is skipped: it's inserted, so there is nothing to conflict with.
+    /// </remarks>
+    private void TouchFieldsWithChangedOptions()
+    {
+        var changedFieldIds = ChangeTracker.Entries<FieldOption>()
+            .Where(option => option.State is EntityState.Modified or EntityState.Added or EntityState.Deleted)
+            .Select(option => (Guid)option.Property(FieldOptionConfiguration.FieldId).CurrentValue!)
+            .ToHashSet();
+
+        foreach (var field in ChangeTracker.Entries<CustomerField>())
+        {
+            // Only a field loaded as it is: a new one is inserted anyway, and a modified one is already updated
+            if (field.State == EntityState.Unchanged && changedFieldIds.Contains(field.Entity.Id))
+            {
+                field.Property(x => x.IsActive).IsModified = true;
             }
         }
     }

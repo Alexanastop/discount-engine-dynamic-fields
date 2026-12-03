@@ -5,7 +5,8 @@ namespace Pricing.Domain.ValueObjects;
 
 /// <summary>
 /// An amount of money in whole cents, in one currency. Immutable and always valid: the amount is never
-/// negative and has at most two decimals, and the currency is a three-letter ISO 4217 code.
+/// negative and has at most two decimals, and the currency is a three-letter code in upper case (the shape of
+/// an ISO 4217 code; whether the code exists is not checked here).
 /// Arithmetic between different currencies is rejected.
 /// </summary>
 /// <remarks>
@@ -18,7 +19,7 @@ public sealed record Money
 
     public decimal Amount { get; }
 
-    /// <summary>ISO 4217 code in upper case, for example "EUR".</summary>
+    /// <summary>A three-letter currency code in upper case, for example "EUR".</summary>
     public string Currency { get; }
 
     public Money(decimal amount, string currency)
@@ -36,7 +37,7 @@ public sealed record Money
         var code = currency?.Trim().ToUpperInvariant();
         if (code is not { Length: 3 } || !code.All(char.IsAsciiLetterUpper))
         {
-            throw new ArgumentException("Currency must be a three-letter ISO 4217 code, for example \"EUR\".", nameof(currency));
+            throw new ArgumentException("Currency must be a three-letter code, for example \"EUR\".", nameof(currency));
         }
 
         // Exactly two decimals: decimal keeps its scale (10.0000 from the database, 100 from JSON),

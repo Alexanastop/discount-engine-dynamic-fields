@@ -89,6 +89,21 @@ public class CouponDiscountProviderTests(DatabaseFixture database)
         Assert.Equal(new PercentageDiscount(5m), discount.Rule);
     }
 
+    [Fact]
+    public async Task PercentageCouponWithACurrency_StillApplies()
+    {
+        // The database allows a currency on a percentage; it doesn't limit where the percentage applies
+        var tenantId = Guid.NewGuid();
+        var coupon = Coupon(tenantId, "PCT5USD");
+        coupon.Type = DiscountType.Percentage;
+        coupon.Currency = "USD";
+        await database.SeedAsync(tenantId, coupon);
+
+        var discounts = await GetDiscountsAsync(tenantId, "PCT5USD");
+
+        Assert.Equal(new PercentageDiscount(5m), Assert.Single(discounts).Rule);
+    }
+
     private async Task<IReadOnlyList<EligibleDiscount>> GetDiscountsAsync(Guid tenantId, params string[] codes)
     {
         await using var db = database.CreateContext(tenantId);

@@ -5,7 +5,7 @@ namespace Api.Tenancy;
 /// <summary>
 /// Reads the tenant from the <c>X-Tenant-Id</c> header, checks it against the directory of tenants and
 /// sets it for the request, before the endpoint runs. A missing or invalid header is a 400; an unknown
-/// or suspended tenant is a 403. So no pricing query ever runs without a valid tenant.
+/// or suspended tenant is a 403. So no query of either context ever runs without a valid tenant.
 /// </summary>
 /// <remarks>
 /// Assumption: in production the tenant would come from a claim of the authenticated user (a JWT),

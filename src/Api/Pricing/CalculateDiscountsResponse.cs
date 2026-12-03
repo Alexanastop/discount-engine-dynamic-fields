@@ -5,7 +5,7 @@ namespace Api.Pricing;
 /// <summary>
 /// The breakdown as the API returns it. All amounts are in <see cref="Currency"/>, so it appears once.
 /// </summary>
-/// <param name="Currency">ISO 4217 code of every amount in the response.</param>
+/// <param name="Currency">The currency code of every amount in the response.</param>
 /// <param name="OriginalPrice">The amount the calculation started from.</param>
 /// <param name="Discounts">The applied discounts, in the order they were applied.</param>
 /// <param name="TotalDiscount">The sum of the discount amounts.</param>

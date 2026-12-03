@@ -10,6 +10,6 @@ public interface IDiscountDefinition
     /// <summary>The percentage (0–100) or the fixed amount.</summary>
     decimal Value { get; }
 
-    /// <summary>ISO 4217 code; required for a fixed amount, empty for a percentage.</summary>
+    /// <summary>A three-letter currency code; required for a fixed amount, empty for a percentage.</summary>
     string? Currency { get; }
 }

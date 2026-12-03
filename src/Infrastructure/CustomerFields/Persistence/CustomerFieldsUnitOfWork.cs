@@ -1,5 +1,6 @@
 using CustomerFields.Application.Exceptions;
 using CustomerFields.Application.Interfaces;
+using CustomerFields.Domain.Entities;
 using CustomerFields.Domain.Exceptions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,11 @@ public sealed class CustomerFieldsUnitOfWork(CustomerFieldsDbContext db) : IUnit
         try
         {
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException ex) when (ex.Entries.Any(entry => entry.Entity is CustomerField))
+        {
+            // The field's rowversion changed since it was loaded: another change to the field or its options
+            throw new ConflictException("Someone else changed this field at the same time. Reload it and try again.", ex);
         }
         catch (DbUpdateConcurrencyException ex)
         {

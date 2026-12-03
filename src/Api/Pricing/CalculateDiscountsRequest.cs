@@ -33,9 +33,9 @@ public sealed class CalculateDiscountsRequest : IValidatableObject
     [Required]
     public decimal? Amount { get; init; }
 
-    /// <summary>Three-letter ISO 4217 code in upper case, for example "EUR".</summary>
+    /// <summary>A three-letter currency code in upper case, for example "EUR". Only its shape is checked.</summary>
     [Required]
-    [RegularExpression("^[A-Z]{3}$", ErrorMessage = "Currency must be a three-letter ISO 4217 code in upper case, for example \"EUR\".")]
+    [RegularExpression("^[A-Z]{3}$", ErrorMessage = "Currency must be a three-letter code in upper case, for example \"EUR\".")]
     public string? Currency { get; init; }
 
     /// <summary>Coupon codes entered with the order, in the order the customer entered them. Optional.</summary>

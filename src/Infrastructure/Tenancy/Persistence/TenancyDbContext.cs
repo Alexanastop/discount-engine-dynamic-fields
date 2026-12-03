@@ -6,7 +6,7 @@ namespace Infrastructure.Tenancy.Persistence;
 
 /// <summary>
 /// The tenants that may use the service, in their own schema. Tenancy belongs to no single bounded
-/// context: pricing uses it now, customer fields will too.
+/// context: pricing and customer fields both check the tenant against it.
 /// </summary>
 /// <remarks>
 /// No tenant query filter here: this context is the directory of tenants itself. Other schemas don't
