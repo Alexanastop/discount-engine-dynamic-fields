@@ -19,6 +19,8 @@ A .NET 10 solution with two parts:
 | `tests/CustomerFields.Tests` | Unit tests for customer fields, with no database. |
 | `tests/Infrastructure.IntegrationTests` | Integration tests on SQL Server, for both topics. |
 
+How AI was used to build this, and how its output was checked: [AI-USAGE.md](AI-USAGE.md).
+
 ## Requirements
 
 - Any .NET 10 SDK (`global.json` accepts 10.0.100 or later).
