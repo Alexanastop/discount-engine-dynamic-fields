@@ -273,6 +273,17 @@ A value is a `FieldValue`: nothing, a text (a textbox) or one option (a dropdown
 
 The layers are those of Topic 1. The domain has no database and no framework. `CustomerFields.Application` has a handler per command (create a field, set a value, deactivate a field or an option) and a read-only port for the queries (the fields, a customer's profile, a value's history), which go straight from the database to DTOs. `Infrastructure` maps the aggregates with EF Core in the `customerfields` schema, and the `Api` maps HTTP to them.
 
+### Why the two topics differ
+
+The layers are the same, but four choices differ on purpose:
+
+| | Topic 1: pricing | Topic 2: customer fields | Why |
+|---|---|---|---|
+| **The tenant** | An explicit `TenantId` in the query and in the stored rows. The providers filter by it, and the DbContext's query filter does again. | A shadow property: the DbContext stamps it on new rows and filters every query by it. Commands don't carry it. | A discount provider may call another service, such as a real coupon service, which doesn't share our DbContext and needs the tenant passed to it. In Topic 2 everything stays in one context, so the domain never sees the tenant. |
+| **Domain and database** | The domain has no entities, only value objects. Separate persistence models are mapped to domain rules (`DiscountRuleFactory`). | The aggregates are stored directly with EF Core. | The pricing tables stand in for the ones the stored procedure reads today, so their shape belongs to the ERP. Topic 2 is new, so the domain decides the schema. |
+| **Reading** | A handler, `CalculateDiscountsHandler`. | A read-only port, `ICustomerFieldQueries`, with no handlers. | The calculation has rules to apply; the Topic 2 reads are plain projections, where a handler would only pass the call through. |
+| **API responses** | Their own type, `CalculateDiscountsResponse`. | The application's DTOs. | The pricing results are domain value objects, which shouldn't become the contract; the Topic 2 DTOs are already flat read models. |
+
 ### Data model
 
 ![ER diagram of the customer fields](docs/diagrams/customer-fields-er.svg)
