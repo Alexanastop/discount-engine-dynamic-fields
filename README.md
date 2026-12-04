@@ -80,6 +80,11 @@ Finding the discounts a customer is entitled to is the part that needs the datab
 
 Dependencies point inward: the Domain depends on nothing, the Application depends on the Domain, and the Infrastructure implements the Application's `IDiscountProvider`. The Api is the composition root: it references the Infrastructure to register everything.
 
+![Class diagram of the discount engine](docs/diagrams/pricing-classes.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 classDiagram
     direction TB
@@ -173,7 +178,14 @@ classDiagram
     note for DiscountSource "PriceList 1, Promotion 2, Coupon 3: the lower applies first"
 ```
 
+</details>
+
 ### A request, step by step
+
+![Sequence diagram of a discount calculation](docs/diagrams/pricing-request.svg)
+
+<details>
+<summary>Mermaid source</summary>
 
 ```mermaid
 sequenceDiagram
@@ -194,6 +206,8 @@ sequenceDiagram
     H-->>A: breakdown
     A-->>C: 200 with the breakdown, or 422 if a pricing rule breaks
 ```
+
+</details>
 
 The providers are called one after another, not in parallel: they share one DbContext, which doesn't allow parallel queries. If one fails, the whole calculation fails, because a price without one of the customer's discounts would be wrong.
 
@@ -261,6 +275,11 @@ The layers are those of Topic 1. The domain has no database and no framework. `C
 
 ### Data model
 
+![ER diagram of the customer fields](docs/diagrams/customer-fields-er.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 erDiagram
     CustomerFields ||--o{ FieldOptions : "a dropdown offers"
@@ -303,6 +322,8 @@ erDiagram
     }
 ```
 
+</details>
+
 - **Tenant:** every table has a `TenantId`. The DbContext sets it on new rows and filters every query by it, and every foreign key includes it, so a row can only point to rows of its own tenant.
 - **Constraints:** a field's `Type` is `Textbox` or `Dropdown`; a value has a text or an option, never both; and its option must be one of its own field's options, through a foreign key on `(TenantId, FieldId, OptionId)`. Unique: a field's name in its tenant, and an option's label and sort order in its field.
 - **Nothing is deleted:** fields and options are deactivated (`IsActive`), and no foreign key cascades.
@@ -326,6 +347,11 @@ Every endpoint needs the `X-Tenant-Id` header (400, 403), as in Topic 1. Errors 
 
 ### A value change, step by step
 
+![Sequence diagram of a value change](docs/diagrams/customer-fields-value-change.svg)
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 sequenceDiagram
     participant C as Client
@@ -347,6 +373,8 @@ sequenceDiagram
     H-->>A: the transition
     A-->>C: 200 with the transition and its time
 ```
+
+</details>
 
 ### Assumptions
 
